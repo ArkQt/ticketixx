@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up - Ticketix</title>
+  <style>
+    body {
+      background-color: black;
+      color: white;
+      font-family: 'Montserrat', Helvetica, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+      color: white;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(to bottom, #00BFFF, #3C50B2);
+      padding: 30px;
+      border-radius: 10px;
+      width: 300px;
+    }
+
+    input {
+      margin: 10px 0;
+      padding: 10px;
+      border: none;
+      border-radius: 5px;
+    }
+
+    button {
+      padding: 10px;
+      background-color: #00BFFF;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #3C50B2;
+    }
+
+    a {
+      color: white;
+      text-decoration: none;
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <h2>Create Your Ticketix Account</h2>
+  <form action ="signup.php" method="Post" id="signup-form" novalidate>
+    <input type="text" name="firstName" placeholder="First Name" required>
+    <input type="text" name="lastName" placeholder="Last Name" required>
+    <input type="text" name="fullname" placeholder="Full Name" required>
+    <input type="email" name="email" placeholder="Email" required id="email">
+    <small id="email-help" style="color:#ff6961; display:none;"></small>
+    <input type="password" name="password" placeholder="Password" required>
+    <input type="date" name="birthday" placeholder="Birthday" required>
+    <input type="tel" name="contact" placeholder="Contact Number"pattern="[0-9]{11}" maxlength="11" required>
+    <input type="text" name ="address" placeholder="Address" maxlength="100" required>
+    <button type="submit">Sign Up</button>
+    <a href="login.php">Already have an account? Login</a>
+    <a href="TICKETIX NI CLAIRE.php">Back to Home</a>
+  </form>
+  <script>
+    (function(){
+      const form = document.getElementById('signup-form');
+      const emailInput = document.getElementById('email');
+      const help = document.getElementById('email-help');
+      let lastChecked = '';
+      let inflight = 0;
+
+      function show(msg) {
+        help.textContent = msg;
+        help.style.display = msg ? 'block' : 'none';
+      }
+
+      async function checkEmailAvailability(email){
+        try {
+          const resp = await fetch('email-validation.php?email=' + encodeURIComponent(email), { cache: 'no-store' });
+          const data = await resp.json();
+          return data;
+        } catch (e) {
+          return { ok: false, reason: 'network' };
+        }
+      }
+
+      async function validateEmail(){
+        const value = emailInput.value.trim();
+        if (!value) { show('Email is required.'); return false; }
+        // Basic format check via browser and regex fallback
+        const basic = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!basic.test(value)) { show('Please enter a valid email address.'); return false; }
+
+        if (value === lastChecked) { return help.style.display !== 'block'; }
+        lastChecked = value;
+        inflight++;
+        const res = await checkEmailAvailability(value);
+        inflight--;
+        if (!res.ok && res.reason === 'invalid_format') { show('Please enter a valid email address.'); return false; }
+        if (!res.ok) { show('Could not validate email right now. Try again.'); return false; }
+        if (res.available === false) { show('Email is already registered.'); return false; }
+        show('');
+        return true;
+      }
+
+      emailInput.addEventListener('blur', validateEmail);
+      emailInput.addEventListener('input', function(){
+        // Clear message while user types; revalidate after brief pause
+        show('');
+      });
+
+      form.addEventListener('submit', async function(e){
+        const valid = await validateEmail();
+        if (!valid) {
+          e.preventDefault();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
